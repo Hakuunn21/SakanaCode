@@ -17,13 +17,12 @@ pub mod llm_api {
     ///
     /// Used when `SAKANA_MODEL` is not set.
     /// the GUI defaults to the first entry of the model list as a default.
-    pub const DEFAULT_MODEL: &str = "fugu-max-v2.0";
+    pub const DEFAULT_MODEL: &str = "fugu-max";
 
     /// Fallback model list when no cached or live list is available.
     ///
     /// Model discovery normally fetches `/models` and caches its response.
-    /// TODO: "fugu-max-v2.0" is a tentative value until it replaces "fugu-max".
-    pub const FALLBACK_MODEL_LIST: &[&str] = &["fugu-max-v2.0", "fugu-max", "fugu"];
+    pub const FALLBACK_MODEL_LIST: &[&str] = &["fugu-max"];
 
     /// Maximum time to establish a connection (DNS, TCP, and TLS).
     ///
