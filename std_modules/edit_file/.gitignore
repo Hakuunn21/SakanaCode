@@ -1,0 +1,4 @@
+/target
+/src/bindings.rs
+/edit_file.wasm
+Cargo.lock

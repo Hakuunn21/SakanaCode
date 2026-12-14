@@ -1,0 +1,13 @@
+# Controls the "New issue" chooser. Blank issues are disabled so every report
+# arrives with the fields triage needs.
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and usage help
+    url: https://github.com/SakanaAI/SakanaCode/blob/main/SUPPORT.md
+    about: Where to ask questions, get beta support, or reach the team about an account or billing problem.
+  - name: Report a security vulnerability
+    url: https://github.com/SakanaAI/SakanaCode/blob/main/SECURITY.md
+    about: Do not report vulnerabilities in public issues. SECURITY.md explains how to report privately.
+  - name: Documentation
+    url: https://github.com/SakanaAI/SakanaCode/blob/main/docs/USER_GUIDE.md
+    about: Installation, CLI usage, desktop app shortcuts, and configuration.

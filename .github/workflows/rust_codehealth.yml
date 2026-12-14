@@ -1,0 +1,289 @@
+name: Rust code health
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install jsonschema-cli
+      uses: taiki-e/install-action@v2
+      with:
+        tool: jsonschema-cli@0.49.7
+    - name: Check protocol contracts
+      run: protocol/check-contracts.sh
+    - name: Install Go toolchain
+      uses: actions/setup-go@v5
+      with:
+        go-version: "1.23.x"
+        cache: false
+    - name: Check generated Go protocol
+      run: |
+        go generate ./protocol
+        git diff --exit-code -- protocol/generated.go
+      working-directory: sdk/go
+    - name: Test generated Go protocol
+      run: go test ./...
+      working-directory: sdk/go
+    - name: Vet generated Go protocol
+      run: go vet ./...
+      working-directory: sdk/go
+    - name: Check generated Go protocol format
+      run: test -z "$(gofmt -l .)"
+      working-directory: sdk/go
+
+  # `core` embeds the Wasm modules at compile time instead of building them in
+  # build.rs, so compile them once here and hand the components to the jobs
+  # that need them.
+  std_modules:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-wasip1
+    - name: Install cargo-component
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-component
+    - name: Cache module dependencies
+      uses: actions/cache@v6
+      with:
+        path: std_modules/target
+        key: std-modules-${{ runner.os }}-${{ hashFiles('std_modules/*/Cargo.toml', 'sdk/rust/**', 'core/wit/middleware/**') }}
+        restore-keys: |
+          std-modules-${{ runner.os }}-
+    - name: Build modules
+      env:
+        CARGO_TARGET_DIR: ${{ github.workspace }}/std_modules/target
+      run: |
+        set -eu
+        # A shared target dir keeps the SDK and WIT dependencies compiled once.
+        # Cargo serializes builds on that dir's lock, so stay sequential. Iterate
+        # manifests so the cached `std_modules/target/` is not mistaken for a
+        # module.
+        for manifest in std_modules/*/Cargo.toml; do
+          dir=$(dirname "$manifest")
+          name=$(basename "$dir")
+          cargo component build --release --manifest-path "$manifest"
+          cp "$CARGO_TARGET_DIR/wasm32-wasip1/release/$name.wasm" "$dir/$name.wasm"
+        done
+    - name: Upload components
+      uses: actions/upload-artifact@v7
+      with:
+        name: std-modules
+        path: std_modules/*/*.wasm
+        retention-days: 1
+        if-no-files-found: error
+
+  tests:
+    needs: std_modules
+    strategy:
+      matrix:
+        dir:
+          - core
+          - cli
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    # Only tauri/src-tauri links against the GTK/WebKit stack; the other matrix
+    # dirs have no such dependency, so skip all of this for them.
+    - name: Compute apt cache epoch
+      if: matrix.dir == 'tauri/src-tauri'
+      id: apt-epoch
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    # The .deb archives are cached because the ~56 MB of packages are all hard
+    # dependencies and the mirror throughput for them is not dependable. The
+    # date in the key lets the cache pick up Ubuntu package updates; the
+    # restore-key means a new day still starts from the previous one.
+    - name: Cache apt archives
+      if: matrix.dir == 'tauri/src-tauri'
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/apt-archives
+        key: apt-tauri-${{ runner.os }}-${{ hashFiles('.github/apt-packages-tauri.txt') }}-${{ steps.apt-epoch.outputs.day }}
+        restore-keys: apt-tauri-${{ runner.os }}-${{ hashFiles('.github/apt-packages-tauri.txt') }}-
+
+    - name: Install Tauri system deps
+      if: matrix.dir == 'tauri/src-tauri'
+      env:
+        DEBIAN_FRONTEND: noninteractive
+        APT_ARCHIVES: ${{ runner.temp }}/apt-archives
+      run: |
+        mkdir -p "$APT_ARCHIVES/partial"
+        sudo apt-get update -o Acquire::Languages=none
+        # Word splitting on the package list is intentional.
+        sudo -E timeout 600 apt-get install -y --no-install-recommends \
+          -o Dir::Cache::archives="$APT_ARCHIVES" \
+          $(grep -vE '^[[:space:]]*(#|$)' .github/apt-packages-tauri.txt)
+        # Drop superseded .deb files so the cache does not grow without bound.
+        sudo apt-get autoclean -y -o Dir::Cache::archives="$APT_ARCHIVES"
+        # apt writes the .deb files back as root; the cache save step runs as
+        # the runner user and needs to read them.
+        sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: x86_64-unknown-linux-gnu,wasm32-wasip1
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: ${{ matrix.dir }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    - name: Install cargo-component
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-component
+    - name: Download std module components
+      uses: actions/download-artifact@v8
+      with:
+        name: std-modules
+        path: ${{ runner.temp }}/std-modules
+    # `embedded_wasm` links to the built components; recreate them so a
+    # checkout without the checked-in links still embeds the modules.
+    - name: Link embedded std modules
+      run: |
+        set -eu
+        mkdir -p core/embedded_wasm
+        for wasm in "$RUNNER_TEMP"/std-modules/*/*.wasm; do
+          name=$(basename "$wasm" .wasm)
+          cp "$wasm" "std_modules/$name/$name.wasm"
+          ln -sf "../../std_modules/$name/$name.wasm" "core/embedded_wasm/$name.wasm"
+          ln -sf "../../std_modules/$name/manifest.toml" "core/embedded_wasm/$name.toml"
+        done
+    # ts-rs never prunes, so wipe first to catch removed types.
+    - name: Check TypeScript bindings are up to date
+      if: matrix.dir == 'core'
+      run: |
+        rm -f core/bindings/*.ts
+        cargo test --manifest-path core/Cargo.toml export_bindings
+        if ! git diff --exit-code --stat -- core/bindings; then
+          echo "::error::core/bindings is stale. Run 'pnpm --dir tauri gen:bindings' and commit the result."
+          exit 1
+        fi
+        if [ -n "$(git status --porcelain --untracked-files=all -- core/bindings)" ]; then
+          git status --porcelain --untracked-files=all -- core/bindings
+          echo "::error::core/bindings has untracked files. Run 'pnpm --dir tauri gen:bindings' and commit the result."
+          exit 1
+        fi
+
+    # A writable workspace is sandboxed with bubblewrap. Ubuntu lets only
+    # profiled binaries create user namespaces, so lift that for bwrap.
+    - name: Set up bubblewrap
+      if: matrix.dir == 'core'
+      run: |
+        sudo apt-get update -o Acquire::Languages=none
+        sudo apt-get install -y --no-install-recommends bubblewrap
+        sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        # The tests run on Landlock alone where this fails: it must not here.
+        /usr/bin/bwrap --unshare-user --cap-drop ALL --ro-bind / / /usr/bin/bwrap --version
+    - name: Run tests
+      uses: ClementTsang/cargo-action@v0.0.7
+      with:
+        command: test
+        args: --verbose
+        directory: ${{ matrix.dir }}
+
+  lints:
+    needs: std_modules
+    strategy:
+      matrix:
+        dir:
+          - core
+          - cli
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    # Only tauri/src-tauri links against the GTK/WebKit stack; the other matrix
+    # dirs have no such dependency, so skip all of this for them.
+    - name: Compute apt cache epoch
+      if: matrix.dir == 'tauri/src-tauri'
+      id: apt-epoch
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    # The .deb archives are cached because the ~56 MB of packages are all hard
+    # dependencies and the mirror throughput for them is not dependable. The
+    # date in the key lets the cache pick up Ubuntu package updates; the
+    # restore-key means a new day still starts from the previous one.
+    - name: Cache apt archives
+      if: matrix.dir == 'tauri/src-tauri'
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/apt-archives
+        key: apt-tauri-${{ runner.os }}-${{ hashFiles('.github/apt-packages-tauri.txt') }}-${{ steps.apt-epoch.outputs.day }}
+        restore-keys: apt-tauri-${{ runner.os }}-${{ hashFiles('.github/apt-packages-tauri.txt') }}-
+
+    - name: Install Tauri system deps
+      if: matrix.dir == 'tauri/src-tauri'
+      env:
+        DEBIAN_FRONTEND: noninteractive
+        APT_ARCHIVES: ${{ runner.temp }}/apt-archives
+      run: |
+        mkdir -p "$APT_ARCHIVES/partial"
+        sudo apt-get update -o Acquire::Languages=none
+        # Word splitting on the package list is intentional.
+        sudo -E timeout 600 apt-get install -y --no-install-recommends \
+          -o Dir::Cache::archives="$APT_ARCHIVES" \
+          $(grep -vE '^[[:space:]]*(#|$)' .github/apt-packages-tauri.txt)
+        # Drop superseded .deb files so the cache does not grow without bound.
+        sudo apt-get autoclean -y -o Dir::Cache::archives="$APT_ARCHIVES"
+        # apt writes the .deb files back as root; the cache save step runs as
+        # the runner user and needs to read them.
+        sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: x86_64-unknown-linux-gnu,wasm32-wasip1
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: ${{ matrix.dir }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    - name: Install cargo-component
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-component
+    - name: Download std module components
+      uses: actions/download-artifact@v8
+      with:
+        name: std-modules
+        path: ${{ runner.temp }}/std-modules
+    # `embedded_wasm` links to the built components; recreate them so a
+    # checkout without the checked-in links still embeds the modules.
+    - name: Link embedded std modules
+      run: |
+        set -eu
+        mkdir -p core/embedded_wasm
+        for wasm in "$RUNNER_TEMP"/std-modules/*/*.wasm; do
+          name=$(basename "$wasm" .wasm)
+          cp "$wasm" "std_modules/$name/$name.wasm"
+          ln -sf "../../std_modules/$name/$name.wasm" "core/embedded_wasm/$name.wasm"
+          ln -sf "../../std_modules/$name/manifest.toml" "core/embedded_wasm/$name.toml"
+        done
+    - name: Format check
+      uses: ClementTsang/cargo-action@v0.0.7
+      with:
+        command: fmt
+        args: --check
+        directory: ${{ matrix.dir }}
+    - name: clippy
+      uses: ClementTsang/cargo-action@v0.0.7
+      with:
+        command: clippy
+        args: --tests -- -D warnings
+        directory: ${{ matrix.dir }}

@@ -1,0 +1,113 @@
+name: Bug report
+description: Report a reproducible bug in the Sakana Code CLI, desktop app, or plugin runtime.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We triage issues on a best-effort basis and cannot promise a response, a fix, or a timeline.
+
+        **Do not report security vulnerabilities here.** Follow [SECURITY.md](https://github.com/SakanaAI/sakanacode/blob/main/SECURITY.md) instead.
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      description: Where does the problem occur?
+      options:
+        - CLI (interactive TUI)
+        - CLI (headless / sakana exec)
+        - Desktop app (macOS)
+        - Core / plugin runtime
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Sakana Code version
+      description: Output of `sakana --version`, or the version shown in Settings → About in the desktop app.
+      placeholder: e.g. 0.1.0-nightly.118.1
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. macOS 15.3 (arm64), Ubuntu 24.04 (x86_64)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install or update?
+      description: Installation and update paths fail differently, so this tells us where to look.
+      options:
+        - Desktop app, downloaded from the site
+        - Desktop app, installed through its updater
+        - CLI, installed with install.sh
+        - CLI, updated with `sakana update`
+        - Built from source
+        - Not sure
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence of steps that triggers the problem.
+      placeholder: |
+        1. Start `sakana` in a project
+        2. Run ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happens instead, including any error message.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: Paste only the relevant lines and remove API keys, credentials, prompts, and private data first. Use the file upload field below for whole log files, screenshots, or recordings.
+      render: shell
+    validations:
+      required: false
+
+  - type: upload
+    id: attachments
+    attributes:
+      label: Screenshots, recordings, or log files
+      description: Drag and drop files, or click to browse. Remove API keys, credentials, prompts, and private data first. Images up to 10 MB, videos up to 100 MB, text and log files up to 25 MB.
+    validations:
+      required: false
+      accept: .png,.jpg,.jpeg,.gif,.svg,.webp,.mp4,.mov,.webm,.log,.txt,.json,.csv,.zip
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: This report contains no API keys, credentials, or private data.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md).
+          required: true
