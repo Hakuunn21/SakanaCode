@@ -20,6 +20,11 @@
 >
 > 🐟 **Sakana AIの皆さまへ：** このデザインを気に入っていただけたら、ぜひ雇ってください！
 
+<p align="center">
+  <img src="desktop/screenshots/workspace.webp" alt="デスクトップアプリのメイン画面 / Main window of the desktop app" width="49%" />
+  <img src="desktop/screenshots/login.webp" alt="デスクトップアプリのログイン画面 / Login screen of the desktop app" width="49%" />
+</p>
+
 # Sakana Code
 
 <a href="https://sakana.ai/"><img src="https://img.shields.io/badge/by%20sakana.ai-E10600" alt="by sakana.ai" /></a>
