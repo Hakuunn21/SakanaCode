@@ -1,3 +1,14 @@
+> [!NOTE]
+> **This is an unofficial fork of [Sakana Code](https://github.com/SakanaAI/SakanaCode).**
+> It is not affiliated with, endorsed by, or sponsored by Sakana AI K.K.
+> It adds an experimental desktop frontend in [`desktop/`](desktop/), licensed
+> under the same [Apache License 2.0](LICENSE). The rest of this README is from
+> the upstream project.
+>
+> これはSakana Codeをベースにした非公式の派生プロジェクトです。Sakana AI株式会社とは
+> 提携しておらず、承認や後援も受けていません。追加した `desktop/` も同じ
+> Apache License 2.0で公開しています。
+
 # Sakana Code
 
 <a href="https://sakana.ai/"><img src="https://img.shields.io/badge/by%20sakana.ai-E10600" alt="by sakana.ai" /></a>
