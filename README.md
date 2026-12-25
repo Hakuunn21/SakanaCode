@@ -8,8 +8,8 @@
 > 🚧 **Work in progress:** the desktop app is still under development. Many
 > features are incomplete, and its name and logo are placeholders.
 >
-> 🐟 **To anyone at Sakana AI reading this:** if you like what you see, please
-> hire me!
+> 🐟 **To anyone at Sakana AI reading this:** I'm a student building this as a
+> hobby. If you like what you see, please hire me someday!
 >
 > これはSakana Codeをベースにした非公式の派生プロジェクトです。Sakana AI株式会社とは
 > 提携しておらず、承認や後援も受けていません。追加した `desktop/` も同じ
@@ -18,7 +18,7 @@
 > 🚧 **開発途中です：** デスクトップアプリはまだ作っている途中で、未完成の機能が
 > 多くあります。名称とロゴも仮のものです。
 >
-> 🐟 **Sakana AIの皆さまへ：** このデザインを気に入っていただけたら、ぜひ雇ってください！
+> 🐟 **Sakana AIの皆さまへ：** 学生が趣味で作っています。このデザインを気に入っていただけたら、将来ぜひ雇ってください！
 >
 > 👕 Sakana AIの公式グッズのパーカーを持っていることを自慢したいので載せます。（パーカーは公式、このフォークは非公式です）
 > / I own an official Sakana AI hoodie and just wanted to show it off. (The hoodie is official; this fork is not.)
