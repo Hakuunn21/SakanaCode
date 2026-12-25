@@ -195,8 +195,6 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
         )}
       </div>
 
-      <p className="chat-demo-note">{messages.chat.demoNote}</p>
-
       <div className="chat-assistant-actions">
         <CopyButton text={plainCopyText} />
         <button

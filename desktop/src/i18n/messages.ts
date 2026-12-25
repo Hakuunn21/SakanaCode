@@ -60,7 +60,6 @@ export type Messages = {
     toolEdit: string;
     toolRun: string;
     toolSearch: string;
-    demoNote: string;
   };
   rightSidebar: {
     resizeLabel: string;
@@ -205,7 +204,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       toolEdit: "編集",
       toolRun: "実行",
       toolSearch: "検索",
-      demoNote: "これはテストです。実際の回答ではありません。",
     },
     rightSidebar: {
       resizeLabel: "右サイドバーの幅を調整",
@@ -469,7 +467,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       toolEdit: "Edit",
       toolRun: "Run",
       toolSearch: "Search",
-      demoNote: "This is a test, not an actual response.",
     },
     rightSidebar: {
       resizeLabel: "Resize right sidebar",

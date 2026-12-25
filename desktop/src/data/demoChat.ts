@@ -21,6 +21,11 @@ export type ChatThreadData = {
   messages: ChatMessage[];
 };
 
+const DEMO_REPLY_TEXT: Record<Locale, string> = {
+  ja: "これはテストです。実際の回答ではありません。",
+  en: "This is a test, not an actual response.",
+};
+
 function formatTime(date = new Date()): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
@@ -31,8 +36,7 @@ export function createInitialDemoChats(locale: Locale): ChatThreadData[] {
       {
         id: "demo-chat-1",
         title: "Refactor theme tokens",
-        lastMessage:
-          "Updated the dark theme variables and verified the production build.",
+        lastMessage: DEMO_REPLY_TEXT[locale],
         messages: [
           {
             id: "m-1",
@@ -52,13 +56,7 @@ export function createInitialDemoChats(locale: Locale): ChatThreadData[] {
                 "Verified production build with pnpm build",
               ],
             },
-            content:
-              "Updated the dark theme variables and removed heavy shadows so the canvas and sidebar sit cleanly together.",
-            bullets: [
-              "Aligned canvas (`#161616`), translucent sidebar (`rgba(25, 25, 25, 0.9)`), and composer (`#1c1c1c`)",
-              "Softened primary text and hairline dividers to reduce glare",
-              "Verified `tsc && vite build` passes with zero errors",
-            ],
+            content: DEMO_REPLY_TEXT[locale],
             timestamp: "22:14",
           },
         ],
@@ -70,7 +68,7 @@ export function createInitialDemoChats(locale: Locale): ChatThreadData[] {
     {
       id: "demo-chat-1",
       title: "ダークモードの配色調整",
-      lastMessage: "ダークモードのトークンを整理し、ビルドも確認しました。",
+      lastMessage: DEMO_REPLY_TEXT[locale],
       messages: [
         {
           id: "m-1",
@@ -90,13 +88,7 @@ export function createInitialDemoChats(locale: Locale): ChatThreadData[] {
               "pnpm build でビルド成功を確認",
             ],
           },
-          content:
-            "ダークモードのトークンを整理し、影をなくしてメイン背景とサイドバーが自然になじむように調整しました。",
-          bullets: [
-            "メイン背景 `#161616`・透過サイドバー `rgba(25, 25, 25, 0.9)`・入力欄 `#1c1c1c` に統一",
-            "文字色と区切り線のコントラストを抑えて落ち着いた視認性に調整",
-            "`tsc && vite build` がエラーなく通ることを確認済み",
-          ],
+          content: DEMO_REPLY_TEXT[locale],
           timestamp: "22:14",
         },
       ],
@@ -104,14 +96,9 @@ export function createInitialDemoChats(locale: Locale): ChatThreadData[] {
   ];
 }
 
-export function createDemoReply(
-  userPrompt: string,
-  locale: Locale
-): ChatMessage {
+export function createDemoReply(locale: Locale): ChatMessage {
   const id = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const timestamp = formatTime();
-  const shortPrompt =
-    userPrompt.length > 48 ? `${userPrompt.slice(0, 48)}...` : userPrompt;
 
   if (locale === "en") {
     return {
@@ -124,7 +111,7 @@ export function createDemoReply(
           "Prepared offline demo response",
         ],
       },
-      content: `Got it — here is a demo preview response for "${shortPrompt}". Once connected to Sakana Code core, live streaming responses will appear here.`,
+      content: DEMO_REPLY_TEXT[locale],
       timestamp,
     };
   }
@@ -139,7 +126,7 @@ export function createDemoReply(
         "オフラインのデモ応答を生成",
       ],
     },
-    content: `「${shortPrompt}」を受け取りました。現在は未接続のデモモードで表示しています。Sakana Code コアに接続すると、ここにストリーミング応答が表示されます。`,
+    content: DEMO_REPLY_TEXT[locale],
     timestamp,
   };
 }

@@ -1758,14 +1758,6 @@ textarea {
   color: var(--text-primary);
 }
 
-.chat-demo-note {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
 .chat-assistant-actions {
   margin-top: 2px;
   margin-left: -6px;

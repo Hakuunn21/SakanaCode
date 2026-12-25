@@ -200,7 +200,7 @@ export function App() {
     setGeneratingTaskIds((prev) => [...prev, targetTaskId]);
     const currentLocale = locale;
     const timer = window.setTimeout(() => {
-      const reply = createDemoReply(trimmed, currentLocale);
+      const reply = createDemoReply(currentLocale);
       setTasks((prev) =>
         prev.map((task) =>
           task.id === targetTaskId
