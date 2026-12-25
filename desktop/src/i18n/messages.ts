@@ -273,8 +273,7 @@ export const MESSAGES: Record<Locale, Messages> = {
         signInDescription: "ブラウザで認証してアカウントを連携します",
         signInButton: "サインイン",
         apiKeyTitle: "API キー",
-        apiKeyDescription:
-          "キーチェーンまたは制限付き認証ファイルに安全に保存されます",
+        apiKeyDescription: "未実装（準備中）",
         planUsage: "プラン使用状況",
         quotaUsageTitle: "クォータ使用率",
         quotaResetDemo: "次回リセット日時: 未接続（デモ表示）",
@@ -520,8 +519,7 @@ export const MESSAGES: Record<Locale, Messages> = {
           "Authenticate in your browser to link your account",
         signInButton: "Sign In",
         apiKeyTitle: "API Key",
-        apiKeyDescription:
-          "Stored securely in your keychain or restricted credentials file",
+        apiKeyDescription: "Not implemented yet (coming soon)",
         planUsage: "Plan Usage",
         quotaUsageTitle: "Quota Usage",
         quotaResetDemo: "Next reset: Not connected (demo)",

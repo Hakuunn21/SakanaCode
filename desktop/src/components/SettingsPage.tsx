@@ -219,9 +219,6 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
     agents_md_loader: true,
   });
 
-  // アカウント
-  const [apiKey, setApiKey] = useState("");
-
   // お問い合わせ
   const [contactMessage, setContactMessage] = useState("");
   const [attachDiagnostics, setAttachDiagnostics] = useState(true);
@@ -620,8 +617,7 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
                     className="settings-input"
                     placeholder="sk-..."
                     aria-label={s.account.apiKeyTitle}
-                    value={apiKey}
-                    onChange={(event) => setApiKey(event.target.value)}
+                    disabled
                   />
                 </div>
               </div>
