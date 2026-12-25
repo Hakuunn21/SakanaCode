@@ -19,6 +19,11 @@
 > 多くあります。名称とロゴも仮のものです。
 >
 > 🐟 **Sakana AIの皆さまへ：** このデザインを気に入っていただけたら、ぜひ雇ってください！
+>
+> 👕 Sakana AIのパーカーを持っていることを自慢したいので載せます。（私物です。公式とは関係ありません）
+> / I own a Sakana AI hoodie and just wanted to show it off. (My own; no official affiliation.)
+>
+> <img src="desktop/screenshots/hoodie.jpg" alt="私物のSakana AIパーカーの刺繍 / Embroidery on my own Sakana AI hoodie" width="240" />
 
 <p align="center">
   <img src="desktop/screenshots/workspace.webp" alt="デスクトップアプリのメイン画面 / Main window of the desktop app" width="49%" />
