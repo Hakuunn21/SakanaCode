@@ -24,6 +24,10 @@
   <img src="desktop/screenshots/workspace.webp" alt="デスクトップアプリのメイン画面 / Main window of the desktop app" width="49%" />
   <img src="desktop/screenshots/login.webp" alt="デスクトップアプリのログイン画面 / Login screen of the desktop app" width="49%" />
 </p>
+<p align="center">
+  <img src="desktop/screenshots/file-sidebar.webp" alt="ファイルツリーとプレビューを表示した右サイドバー / Right sidebar with a file tree and preview" width="49%" />
+  <img src="desktop/screenshots/settings.webp" alt="設定画面のOSSライセンス一覧 / OSS license list in settings" width="49%" />
+</p>
 
 # Sakana Code
 
