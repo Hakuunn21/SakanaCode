@@ -49,6 +49,19 @@ export type Messages = {
     composerAdd: string;
     composerSend: string;
   };
+  chat: {
+    thinking: string;
+    workedFor: (duration: string) => string;
+    copy: string;
+    copied: string;
+    goodResponse: string;
+    badResponse: string;
+    toolRead: string;
+    toolEdit: string;
+    toolRun: string;
+    toolSearch: string;
+    demoNote: string;
+  };
   rightSidebar: {
     resizeLabel: string;
     openFilesLabel: string;
@@ -69,6 +82,10 @@ export type Messages = {
       themeSystem: string;
       themeLight: string;
       themeDark: string;
+      accentTitle: string;
+      accentDescription: string;
+      accentSakana: string;
+      accentStandard: string;
       languageTitle: string;
       languageDescription: string;
       behavior: string;
@@ -177,6 +194,19 @@ export const MESSAGES: Record<Locale, Messages> = {
       composerAdd: "追加",
       composerSend: "送信",
     },
+    chat: {
+      thinking: "思考中...",
+      workedFor: (duration) => `作業時間: ${duration}`,
+      copy: "コピー",
+      copied: "コピーしました",
+      goodResponse: "良い回答",
+      badResponse: "悪い回答",
+      toolRead: "読み込み",
+      toolEdit: "編集",
+      toolRun: "実行",
+      toolSearch: "検索",
+      demoNote: "これはテストです。実際の回答ではありません。",
+    },
     rightSidebar: {
       resizeLabel: "右サイドバーの幅を調整",
       openFilesLabel: "開いているファイル",
@@ -205,6 +235,11 @@ export const MESSAGES: Record<Locale, Messages> = {
         themeSystem: "システム",
         themeLight: "ライト",
         themeDark: "ダーク",
+        accentTitle: "テーマカラー",
+        accentDescription:
+          "ボタンやメッセージバブルなどのアクセントカラーを選択します",
+        accentSakana: "Sakana",
+        accentStandard: "ダーク",
         languageTitle: "UI 言語",
         languageDescription: "インターフェースの表示言語を切り替えます",
         behavior: "動作",
@@ -423,6 +458,19 @@ export const MESSAGES: Record<Locale, Messages> = {
       composerAdd: "Add",
       composerSend: "Send",
     },
+    chat: {
+      thinking: "Thinking...",
+      workedFor: (duration) => `Worked for ${duration}`,
+      copy: "Copy",
+      copied: "Copied",
+      goodResponse: "Good response",
+      badResponse: "Bad response",
+      toolRead: "Read",
+      toolEdit: "Edit",
+      toolRun: "Run",
+      toolSearch: "Search",
+      demoNote: "This is a test, not an actual response.",
+    },
     rightSidebar: {
       resizeLabel: "Resize right sidebar",
       openFilesLabel: "Open files",
@@ -452,6 +500,11 @@ export const MESSAGES: Record<Locale, Messages> = {
         themeSystem: "System",
         themeLight: "Light",
         themeDark: "Dark",
+        accentTitle: "Theme Color",
+        accentDescription:
+          "Choose the accent color for buttons and message bubbles",
+        accentSakana: "Sakana",
+        accentStandard: "Dark",
         languageTitle: "UI Language",
         languageDescription: "Switch the display language of the interface",
         behavior: "Behavior",

@@ -3,11 +3,17 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
+export type AccentColor = "sakana" | "standard";
 
 const STORAGE_KEY = "desktop.theme";
+const ACCENT_STORAGE_KEY = "desktop.accentColor";
 
 function isThemePreference(value: unknown): value is ThemePreference {
   return value === "system" || value === "light" || value === "dark";
+}
+
+function isAccentColor(value: unknown): value is AccentColor {
+  return value === "sakana" || value === "standard";
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -36,9 +42,24 @@ function getInitialPreference(): ThemePreference {
   return "system";
 }
 
+function getInitialAccent(): AccentColor {
+  if (typeof window !== "undefined") {
+    try {
+      const saved = window.localStorage.getItem(ACCENT_STORAGE_KEY);
+      if (isAccentColor(saved)) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  return "sakana";
+}
+
 let preference: ThemePreference = getInitialPreference();
 let resolvedTheme: ResolvedTheme =
   preference === "system" ? getSystemTheme() : preference;
+let accentColor: AccentColor = getInitialAccent();
 
 const listeners = new Set<() => void>();
 
@@ -54,9 +75,14 @@ function syncNativeWindowTheme(pref: ThemePreference) {
     });
 }
 
-function applyTheme(theme: ResolvedTheme, pref: ThemePreference) {
+function applyTheme(
+  theme: ResolvedTheme,
+  pref: ThemePreference,
+  accent: AccentColor
+) {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.accent = accent;
   document.documentElement.style.colorScheme = theme;
   syncNativeWindowTheme(pref);
 }
@@ -67,7 +93,7 @@ function notify() {
   }
 }
 
-applyTheme(resolvedTheme, preference);
+applyTheme(resolvedTheme, preference, accentColor);
 
 if (
   typeof window !== "undefined" &&
@@ -79,7 +105,7 @@ if (
     const next = media.matches ? "dark" : "light";
     if (next !== resolvedTheme) {
       resolvedTheme = next;
-      applyTheme(resolvedTheme, preference);
+      applyTheme(resolvedTheme, preference, accentColor);
       notify();
     }
   };
@@ -93,7 +119,7 @@ export function setThemePreference(next: ThemePreference) {
   const changed = next !== preference || nextResolved !== resolvedTheme;
   preference = next;
   resolvedTheme = nextResolved;
-  applyTheme(resolvedTheme, preference);
+  applyTheme(resolvedTheme, preference, accentColor);
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, preference);
@@ -104,6 +130,20 @@ export function setThemePreference(next: ThemePreference) {
   if (changed) {
     notify();
   }
+}
+
+export function setAccentColor(next: AccentColor) {
+  if (!isAccentColor(next) || next === accentColor) return;
+  accentColor = next;
+  applyTheme(resolvedTheme, preference, accentColor);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(ACCENT_STORAGE_KEY, accentColor);
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  notify();
 }
 
 function subscribe(listener: () => void) {
@@ -121,10 +161,16 @@ function getResolvedSnapshot(): ResolvedTheme {
   return resolvedTheme;
 }
 
+function getAccentSnapshot(): AccentColor {
+  return accentColor;
+}
+
 export function useTheme(): {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: ThemePreference) => void;
+  accent: AccentColor;
+  setAccent: (accent: AccentColor) => void;
 } {
   const currentPreference = useSyncExternalStore(
     subscribe,
@@ -136,9 +182,16 @@ export function useTheme(): {
     getResolvedSnapshot,
     getResolvedSnapshot
   );
+  const currentAccent = useSyncExternalStore(
+    subscribe,
+    getAccentSnapshot,
+    getAccentSnapshot
+  );
   return {
     theme: currentPreference,
     resolvedTheme: currentResolved,
     setTheme: setThemePreference,
+    accent: currentAccent,
+    setAccent: setAccentColor,
   };
 }

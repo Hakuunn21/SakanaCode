@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import logo from "./assets/logo.png";
+import { ChatThread } from "./components/ChatThread";
 import {
   RightSidebar,
   type RightSidebarTab,
@@ -16,6 +17,12 @@ import {
   SettingsPage,
   SettingsSectionIcon,
 } from "./components/SettingsPage";
+import {
+  createDemoReply,
+  createInitialDemoChats,
+  type ChatMessage,
+  type ChatThreadData,
+} from "./data/demoChat";
 import {
   SETTINGS_SECTION_IDS,
   type SettingsSection,
@@ -26,12 +33,6 @@ import { useI18n } from "./i18n";
 type View = "login" | "workspace";
 type WorkspacePage = "home" | "settings";
 
-type TaskItem = {
-  id: string;
-  title: string;
-  lastMessage: string;
-};
-
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
 const DEFAULT_RIGHT_SIDEBAR_WIDTH = 580;
@@ -41,7 +42,7 @@ function createTabId() {
 }
 
 export function App() {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const [view, setView] = useState<View>("login");
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage>("home");
   const [settingsSection, setSettingsSection] =
@@ -56,11 +57,24 @@ export function App() {
   const [rightTabs, setRightTabs] = useState<RightSidebarTab[]>([]);
   const [activeRightTabId, setActiveRightTabId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasks, setTasks] = useState<ChatThreadData[]>(() =>
+    createInitialDemoChats(locale)
+  );
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  // One entry per pending reply, so a chat can appear more than once.
+  const [generatingTaskIds, setGeneratingTaskIds] = useState<string[]>([]);
   const [isProjectsExpanded, setIsProjectsExpanded] = useState(false);
   const [isTasksExpanded, setIsTasksExpanded] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const replyTimersRef = useRef(new Set<number>());
+
+  useEffect(() => {
+    const timers = replyTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const leftResizeHandleProps = useHorizontalResize({
     side: "left",
@@ -83,6 +97,7 @@ export function App() {
   };
 
   const openFile = (path: string) => {
+    setIsRightSidebarOpen(true);
     if (activeRightTab) {
       setRightTabs((prev) =>
         prev.map((tab) =>
@@ -138,32 +153,72 @@ export function App() {
     const trimmed = draft.trim();
     if (!trimmed) return;
     const normalized = trimmed.replace(/\s+/g, " ");
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      role: "user",
+      content: trimmed,
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+
+    let targetTaskId: string;
     if (activeTaskId) {
+      targetTaskId = activeTaskId;
       setTasks((prev) =>
         prev.map((task) =>
           task.id === activeTaskId
             ? {
                 ...task,
-                title: task.title || "Demo",
                 lastMessage: normalized,
+                messages: [...task.messages, userMsg],
               }
             : task
         )
       );
     } else {
-      const nextTask: TaskItem = {
+      const title =
+        normalized.length > 26 ? `${normalized.slice(0, 26)}…` : normalized;
+      const nextTask: ChatThreadData = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        title: "Demo",
+        title,
         lastMessage: normalized,
+        messages: [userMsg],
       };
+      targetTaskId = nextTask.id;
       setTasks((prev) => [nextTask, ...prev]);
       setActiveTaskId(nextTask.id);
     }
+
     setIsTasksExpanded(true);
     setDraft("");
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
+
+    setGeneratingTaskIds((prev) => [...prev, targetTaskId]);
+    const currentLocale = locale;
+    const timer = window.setTimeout(() => {
+      const reply = createDemoReply(trimmed, currentLocale);
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.id === targetTaskId
+            ? {
+                ...task,
+                lastMessage: reply.content,
+                messages: [...task.messages, reply],
+              }
+            : task
+        )
+      );
+      setGeneratingTaskIds((prev) => {
+        const index = prev.indexOf(targetTaskId);
+        return prev.filter((_, i) => i !== index);
+      });
+      replyTimersRef.current.delete(timer);
+    }, 650);
+    replyTimersRef.current.add(timer);
   };
 
   const handleNewTask = () => {
@@ -462,18 +517,31 @@ export function App() {
           ) : (
             <>
               <div className="workspace-content">
-                {!activeTaskId && (
-                  <div className="workspace-empty-state">
-                    <img
-                      className="workspace-greeting-logo"
-                      src={logo}
-                      alt=""
+                {(() => {
+                  const activeTask = activeTaskId
+                    ? tasks.find((task) => task.id === activeTaskId) ?? null
+                    : null;
+                  if (!activeTask) {
+                    return (
+                      <div className="workspace-empty-state">
+                        <img
+                          className="workspace-greeting-logo"
+                          src={logo}
+                          alt=""
+                        />
+                        <h1 className="workspace-greeting">
+                          {messages.workspace.greeting}
+                        </h1>
+                      </div>
+                    );
+                  }
+                  return (
+                    <ChatThread
+                      messages={activeTask.messages}
+                      isGenerating={generatingTaskIds.includes(activeTask.id)}
                     />
-                    <h1 className="workspace-greeting">
-                      {messages.workspace.greeting}
-                    </h1>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
               <div className="composer-region">
                 <div className="composer-box">

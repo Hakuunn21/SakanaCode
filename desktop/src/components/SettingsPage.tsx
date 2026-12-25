@@ -196,7 +196,7 @@ function SettingsSelect({
 
 export function SettingsPage({ section }: { section: SettingsSection }) {
   const { locale, setLocale, messages } = useI18n();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   const s = messages.settings;
   const activeSection = s.sections[section];
 
@@ -289,6 +289,56 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
                           onClick={() => setTheme(value)}
                         >
                           <Icon size={15} strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.accentTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.accentDescription}
+                    </span>
+                  </div>
+                  <div
+                    className="settings-segmented"
+                    role="radiogroup"
+                    aria-label={s.general.accentTitle}
+                  >
+                    {(
+                      [
+                        {
+                          value: "sakana",
+                          label: s.general.accentSakana,
+                          swatchClass: "settings-swatch-sakana",
+                        },
+                        {
+                          value: "standard",
+                          label: s.general.accentStandard,
+                          swatchClass: "settings-swatch-standard",
+                        },
+                      ] as const
+                    ).map(({ value, label, swatchClass }) => {
+                      const active = accent === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`settings-segmented-item settings-segmented-label-item ${
+                            active ? "settings-segmented-item-active" : ""
+                          }`}
+                          onClick={() => setAccent(value)}
+                        >
+                          <span
+                            className={`settings-color-swatch ${swatchClass}`}
+                            aria-hidden="true"
+                          />
+                          <span>{label}</span>
                         </button>
                       );
                     })}

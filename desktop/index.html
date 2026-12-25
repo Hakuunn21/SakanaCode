@@ -13,7 +13,12 @@
             (pref !== "light" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           const theme = dark ? "dark" : "light";
+          const accent =
+            localStorage.getItem("desktop.accentColor") === "standard"
+              ? "standard"
+              : "sakana";
           document.documentElement.dataset.theme = theme;
+          document.documentElement.dataset.accent = accent;
           document.documentElement.style.colorScheme = theme;
         } catch {}
       })();
