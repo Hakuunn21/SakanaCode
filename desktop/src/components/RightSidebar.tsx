@@ -10,6 +10,7 @@ import {
   type DemoFileNode,
 } from "../data/demoFiles";
 import { useHorizontalResize } from "../hooks/useHorizontalResize";
+import { useI18n } from "../i18n";
 import { FadeScrollArea } from "./FadeScrollArea";
 
 export type RightSidebarTab = {
@@ -77,6 +78,7 @@ export function RightSidebar({
   onCloseTab,
   onOpenFile,
 }: RightSidebarProps) {
+  const { messages } = useI18n();
   const [fileFilterQuery, setFileFilterQuery] = useState("");
   const [expandedFolders, setExpandedFolders] = useState<
     Record<string, boolean>
@@ -94,7 +96,7 @@ export function RightSidebar({
     width,
     minWidth: MIN_RIGHT_SIDEBAR_WIDTH,
     maxWidth: MAX_RIGHT_SIDEBAR_WIDTH,
-    ariaLabel: "右サイドバーの幅を調整",
+    ariaLabel: messages.rightSidebar.resizeLabel,
     ariaControls: "right-sidebar",
     onResize: onWidthChange,
     onClose: onCloseSidebar,
@@ -172,7 +174,7 @@ export function RightSidebar({
                   ref={tabsListRef}
                   className="right-sidebar-tabs-list"
                   role="tablist"
-                  aria-label="開いているファイル"
+                  aria-label={messages.rightSidebar.openFilesLabel}
                 >
                   {tabs.map((tab) => {
                     const fileNode = tab.filePath
@@ -181,7 +183,9 @@ export function RightSidebar({
                     const tabFile =
                       fileNode && fileNode.kind !== "folder" ? fileNode : null;
                     const isActive = tab.id === activeTabId;
-                    const label = tabFile ? tabFile.name : "新しいタブ";
+                    const label = tabFile
+                      ? tabFile.name
+                      : messages.rightSidebar.newTab;
                     return (
                       <div
                         key={tab.id}
@@ -190,7 +194,7 @@ export function RightSidebar({
                         className={`right-sidebar-tab ${
                           isActive ? "right-sidebar-tab-active" : ""
                         }`}
-                        title={tabFile?.path ?? "新しいタブ"}
+                        title={tabFile?.path ?? messages.rightSidebar.newTab}
                       >
                         <button
                           type="button"
@@ -210,7 +214,7 @@ export function RightSidebar({
                         <button
                           type="button"
                           className="right-sidebar-tab-close"
-                          aria-label={`${label} を閉じる`}
+                          aria-label={messages.rightSidebar.closeTab(label)}
                           onClick={(event) => {
                             event.stopPropagation();
                             onCloseTab(tab.id);
@@ -226,7 +230,7 @@ export function RightSidebar({
                   <button
                     type="button"
                     className="titlebar-icon-button right-sidebar-tab-add"
-                    aria-label="新しいタブ"
+                    aria-label={messages.rightSidebar.newTab}
                     onClick={onAddTab}
                   >
                     <Plus size={15} strokeWidth={1.6} aria-hidden="true" />
@@ -240,7 +244,7 @@ export function RightSidebar({
               <button
                 type="button"
                 className="titlebar-icon-button"
-                aria-label="新しいタブ"
+                aria-label={messages.rightSidebar.newTab}
                 onClick={onAddTab}
               >
                 <Plus size={15} strokeWidth={1.6} aria-hidden="true" />
@@ -275,7 +279,9 @@ export function RightSidebar({
             </FadeScrollArea>
           ) : (
             <div className="right-sidebar-empty">
-              <p className="right-sidebar-empty-text">ファイルを選択して表示</p>
+              <p className="right-sidebar-empty-text">
+                {messages.rightSidebar.emptyText}
+              </p>
             </div>
           )}
         </div>
@@ -291,8 +297,8 @@ export function RightSidebar({
               <input
                 type="search"
                 className="sidebar-search-input"
-                placeholder="ファイルをフィルタ..."
-                aria-label="ファイルをフィルタ"
+                placeholder={messages.rightSidebar.filterPlaceholder}
+                aria-label={messages.rightSidebar.filterLabel}
                 value={fileFilterQuery}
                 onChange={(event) => setFileFilterQuery(event.target.value)}
               />
@@ -300,7 +306,7 @@ export function RightSidebar({
             <button
               type="button"
               className="titlebar-icon-button right-sidebar-refresh-button"
-              aria-label="ファイル一覧を再読み込み"
+              aria-label={messages.rightSidebar.reloadFilesLabel}
             >
               <RefreshCw size={14} strokeWidth={1.75} />
             </button>
@@ -310,7 +316,10 @@ export function RightSidebar({
             contentClassName="right-sidebar-body-content"
             horizontal
           >
-            <ul className="file-tree-list" aria-label="ファイル一覧">
+            <ul
+              className="file-tree-list"
+              aria-label={messages.rightSidebar.fileListLabel}
+            >
               {renderFileNodes(
                 filterFileTree(DEMO_FILE_TREE, fileFilterQuery.trim())
               )}

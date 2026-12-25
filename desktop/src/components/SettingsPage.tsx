@@ -1,8 +1,7 @@
-import {
-  OSS_GROUPS,
-  SETTINGS_SECTIONS,
-  type SettingsSection,
-} from "../data/settings";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import type { SettingsSection } from "../data/settings";
+import { useI18n, type Locale } from "../i18n";
 import { FadeScrollArea } from "./FadeScrollArea";
 
 export function SettingsSectionIcon({ section }: { section: SettingsSection }) {
@@ -140,8 +139,92 @@ export function SettingsSectionIcon({ section }: { section: SettingsSection }) {
   }
 }
 
+function SettingsToggle({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`settings-toggle ${checked ? "settings-toggle-on" : ""}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="settings-toggle-thumb" />
+    </button>
+  );
+}
+
+function SettingsSelect({
+  ariaLabel,
+  value,
+  onChange,
+  children,
+}: {
+  ariaLabel: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="settings-select-wrap">
+      <select
+        className="settings-select"
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className="settings-select-chevron"
+        size={14}
+        strokeWidth={1.6}
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
 export function SettingsPage({ section }: { section: SettingsSection }) {
-  const activeSection = SETTINGS_SECTIONS.find((item) => item.id === section);
+  const { locale, setLocale, messages } = useI18n();
+  const s = messages.settings;
+  const activeSection = s.sections[section];
+
+  // 一般
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [defaultEngine, setDefaultEngine] = useState("sakana-std");
+  const [enterBehavior, setEnterBehavior] = useState<"send" | "newline">(
+    "send"
+  );
+  const [preventSleep, setPreventSleep] = useState(true);
+
+  // ツール
+  const [webSearchEnabled, setWebSearchEnabled] = useState(true);
+  const [shellToolEnabled, setShellToolEnabled] = useState(true);
+  const [fileEditEnabled, setFileEditEnabled] = useState(true);
+
+  // パッケージ
+  const [middlewareEnabled, setMiddlewareEnabled] = useState(true);
+  const [uiPlugins, setUiPlugins] = useState<Record<string, boolean>>({
+    session_title: true,
+    skills_loader: true,
+    agents_md_loader: true,
+  });
+
+  // アカウント
+  const [apiKey, setApiKey] = useState("");
+
+  // お問い合わせ
+  const [contactMessage, setContactMessage] = useState("");
+  const [attachDiagnostics, setAttachDiagnostics] = useState(true);
 
   return (
     <FadeScrollArea
@@ -150,13 +233,429 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
     >
       <div className="settings-container">
         <header className="settings-header">
-          <h1 className="settings-heading">{activeSection?.label}</h1>
-          <p className="settings-description">{activeSection?.description}</p>
+          <h1 className="settings-heading">{activeSection.label}</h1>
         </header>
+
+        {section === "general" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">
+                {s.general.appearanceAndLanguage}
+              </h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.themeTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.themeDescription}
+                    </span>
+                  </div>
+                  <div
+                    className="settings-segmented"
+                    role="radiogroup"
+                    aria-label={s.general.themeTitle}
+                  >
+                    {(
+                      [
+                        {
+                          value: "system",
+                          label: s.general.themeSystem,
+                          icon: Monitor,
+                        },
+                        {
+                          value: "light",
+                          label: s.general.themeLight,
+                          icon: Sun,
+                        },
+                        {
+                          value: "dark",
+                          label: s.general.themeDark,
+                          icon: Moon,
+                        },
+                      ] as const
+                    ).map(({ value, label, icon: Icon }) => {
+                      const active = theme === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          aria-label={label}
+                          title={label}
+                          className={`settings-segmented-item ${
+                            active ? "settings-segmented-item-active" : ""
+                          }`}
+                          onClick={() => setTheme(value)}
+                        >
+                          <Icon size={15} strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.languageTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.languageDescription}
+                    </span>
+                  </div>
+                  <SettingsSelect
+                    ariaLabel={s.general.languageTitle}
+                    value={locale}
+                    onChange={(value) => setLocale(value as Locale)}
+                  >
+                    <option value="ja">日本語</option>
+                    <option value="en">English</option>
+                  </SettingsSelect>
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <h2 className="settings-group-title">{s.general.behavior}</h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.defaultEngineTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.defaultEngineDescription}
+                    </span>
+                  </div>
+                  <SettingsSelect
+                    ariaLabel={s.general.defaultEngineTitle}
+                    value={defaultEngine}
+                    onChange={setDefaultEngine}
+                  >
+                    <option value="sakana-std">
+                      {s.general.engineSakanaStd}
+                    </option>
+                    <option value="custom-wasm">
+                      {s.general.engineCustomWasm}
+                    </option>
+                  </SettingsSelect>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.enterBehaviorTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.enterBehaviorDescription}
+                    </span>
+                  </div>
+                  <SettingsSelect
+                    ariaLabel={s.general.enterBehaviorTitle}
+                    value={enterBehavior}
+                    onChange={(value) =>
+                      setEnterBehavior(value as "send" | "newline")
+                    }
+                  >
+                    <option value="send">{s.general.enterSend}</option>
+                    <option value="newline">{s.general.enterNewline}</option>
+                  </SettingsSelect>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.general.preventSleepTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.general.preventSleepDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={preventSleep}
+                    label={s.general.preventSleepTitle}
+                    onChange={setPreventSleep}
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === "tools" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">{s.tools.builtInTools}</h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.tools.webSearchTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.tools.webSearchDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={webSearchEnabled}
+                    label={s.tools.webSearchTitle}
+                    onChange={setWebSearchEnabled}
+                  />
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.tools.shellToolTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.tools.shellToolDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={shellToolEnabled}
+                    label={s.tools.shellToolTitle}
+                    onChange={setShellToolEnabled}
+                  />
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.tools.fileEditTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.tools.fileEditDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={fileEditEnabled}
+                    label={s.tools.fileEditTitle}
+                    onChange={setFileEditEnabled}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <h2 className="settings-group-title">
+                {s.tools.externalIntegrations}
+              </h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.tools.wasmToolsTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.tools.wasmToolsDescription}
+                    </span>
+                  </div>
+                  <button type="button" className="settings-action-button">
+                    {s.tools.openConfigFile}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === "packages" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">
+                {s.packages.wasmMiddleware}
+              </h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.packages.enableMiddlewareTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.packages.enableMiddlewareDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={middlewareEnabled}
+                    label={s.packages.enableMiddlewareTitle}
+                    onChange={setMiddlewareEnabled}
+                  />
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      read_before_write / output_limit
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.packages.builtInMiddlewareDescription}
+                    </span>
+                  </div>
+                  <span className="settings-license-badge">
+                    {s.packages.builtInBadge}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <h2 className="settings-group-title">{s.packages.uiPlugins}</h2>
+              <div className="settings-card">
+                {[
+                  {
+                    id: "session_title",
+                    name: "session_title",
+                    description: s.packages.pluginSessionTitleDescription,
+                  },
+                  {
+                    id: "skills_loader",
+                    name: "skills_loader",
+                    description: s.packages.pluginSkillsLoaderDescription,
+                  },
+                  {
+                    id: "agents_md_loader",
+                    name: "agents_md_loader",
+                    description: s.packages.pluginAgentsMdLoaderDescription,
+                  },
+                ].map((plugin) => (
+                  <div key={plugin.id} className="settings-card-row">
+                    <div className="settings-card-row-text">
+                      <span className="settings-card-row-title">
+                        {plugin.name}
+                      </span>
+                      <span className="settings-card-row-description">
+                        {plugin.description}
+                      </span>
+                    </div>
+                    <SettingsToggle
+                      checked={Boolean(uiPlugins[plugin.id])}
+                      label={plugin.name}
+                      onChange={(next) =>
+                        setUiPlugins((prev) => ({ ...prev, [plugin.id]: next }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === "updates" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">{s.updates.versionInfo}</h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.updates.currentVersionTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.updates.currentVersionDescription}
+                    </span>
+                  </div>
+                  <span className="settings-license-badge">v0.1.0</span>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.updates.checkUpdatesTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.updates.checkUpdatesDescription}
+                    </span>
+                  </div>
+                  <button type="button" className="settings-action-button">
+                    {s.updates.checkNow}
+                  </button>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.updates.releaseNotesTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.updates.releaseNotesDescription}
+                    </span>
+                  </div>
+                  <button type="button" className="settings-action-button">
+                    {s.updates.viewReleaseNotes}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === "account" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">
+                {s.account.authentication}
+              </h2>
+              <div className="settings-card">
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.account.signInTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.account.signInDescription}
+                    </span>
+                  </div>
+                  <button type="button" className="settings-action-button">
+                    {s.account.signInButton}
+                  </button>
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.account.apiKeyTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.account.apiKeyDescription}
+                    </span>
+                  </div>
+                  <input
+                    type="password"
+                    className="settings-input"
+                    placeholder="sk-..."
+                    aria-label={s.account.apiKeyTitle}
+                    value={apiKey}
+                    onChange={(event) => setApiKey(event.target.value)}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="settings-group">
+              <h2 className="settings-group-title">{s.account.planUsage}</h2>
+              <div className="settings-card">
+                <div className="settings-card-row settings-card-row-column">
+                  <div className="settings-quota-header">
+                    <span className="settings-card-row-title">
+                      {s.account.quotaUsageTitle}
+                    </span>
+                    <span className="settings-license-badge">24%</span>
+                  </div>
+                  <div className="settings-quota-track" aria-hidden="true">
+                    <div
+                      className="settings-quota-fill"
+                      style={{ width: "24%" }}
+                    />
+                  </div>
+                  <span className="settings-card-row-description">
+                    {s.account.quotaResetDemo}
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
         {section === "oss" && (
           <div className="settings-groups">
-            {OSS_GROUPS.map((group) => (
-              <section key={group.title} className="settings-group">
+            {s.oss.groups.map((group) => (
+              <section key={group.id} className="settings-group">
                 <h2 className="settings-group-title">{group.title}</h2>
                 <div className="settings-card">
                   {group.items.map((item) => (
@@ -177,6 +676,54 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
                 </div>
               </section>
             ))}
+          </div>
+        )}
+
+        {section === "contact" && (
+          <div className="settings-groups">
+            <section className="settings-group">
+              <h2 className="settings-group-title">
+                {s.contact.sendFeedback}
+              </h2>
+              <div className="settings-card">
+                <div className="settings-card-row settings-card-row-column">
+                  <span className="settings-card-row-title">
+                    {s.contact.messageTitle}
+                  </span>
+                  <textarea
+                    className="settings-textarea"
+                    rows={4}
+                    placeholder={s.contact.messagePlaceholder}
+                    value={contactMessage}
+                    onChange={(event) => setContactMessage(event.target.value)}
+                  />
+                </div>
+                <div className="settings-card-row">
+                  <div className="settings-card-row-text">
+                    <span className="settings-card-row-title">
+                      {s.contact.attachDiagnosticsTitle}
+                    </span>
+                    <span className="settings-card-row-description">
+                      {s.contact.attachDiagnosticsDescription}
+                    </span>
+                  </div>
+                  <SettingsToggle
+                    checked={attachDiagnostics}
+                    label={s.contact.attachDiagnosticsTitle}
+                    onChange={setAttachDiagnostics}
+                  />
+                </div>
+                <div className="settings-card-row settings-card-row-end">
+                  <button
+                    type="button"
+                    className="settings-action-button"
+                    disabled={!contactMessage.trim()}
+                  >
+                    {s.contact.sendButton}
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         )}
       </div>

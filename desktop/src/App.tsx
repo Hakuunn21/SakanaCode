@@ -16,8 +16,12 @@ import {
   SettingsPage,
   SettingsSectionIcon,
 } from "./components/SettingsPage";
-import { SETTINGS_SECTIONS, type SettingsSection } from "./data/settings";
+import {
+  SETTINGS_SECTION_IDS,
+  type SettingsSection,
+} from "./data/settings";
 import { useHorizontalResize } from "./hooks/useHorizontalResize";
+import { useI18n } from "./i18n";
 
 type View = "login" | "workspace";
 type WorkspacePage = "home" | "settings";
@@ -37,6 +41,7 @@ function createTabId() {
 }
 
 export function App() {
+  const { messages } = useI18n();
   const [view, setView] = useState<View>("login");
   const [workspacePage, setWorkspacePage] = useState<WorkspacePage>("home");
   const [settingsSection, setSettingsSection] =
@@ -62,7 +67,7 @@ export function App() {
     width: sidebarWidth,
     minWidth: MIN_SIDEBAR_WIDTH,
     maxWidth: MAX_SIDEBAR_WIDTH,
-    ariaLabel: "サイドバーの幅を調整",
+    ariaLabel: messages.sidebar.resizeLabel,
     ariaControls: "sidebar",
     onResize: setSidebarWidth,
     onClose: () => setIsSidebarOpen(false),
@@ -193,7 +198,7 @@ export function App() {
           <button
             type="button"
             className="titlebar-icon-button"
-            aria-label="検索"
+            aria-label={messages.titlebar.search}
           >
             <Search size={16} strokeWidth={1.75} />
           </button>
@@ -201,7 +206,9 @@ export function App() {
             type="button"
             className="titlebar-icon-button"
             aria-label={
-              isSidebarOpen ? "サイドバーを閉じる" : "サイドバーを開く"
+              isSidebarOpen
+                ? messages.titlebar.closeSidebar
+                : messages.titlebar.openSidebar
             }
             onClick={() => setIsSidebarOpen((open) => !open)}
           >
@@ -215,7 +222,10 @@ export function App() {
             style={{ width: sidebarWidth }}
           >
             {workspacePage === "settings" ? (
-              <nav className="sidebar-nav" aria-label="設定メニュー">
+              <nav
+                className="sidebar-nav"
+                aria-label={messages.sidebar.settingsMenuLabel}
+              >
                 <button
                   type="button"
                   className="sidebar-row"
@@ -227,7 +237,7 @@ export function App() {
                     strokeWidth={1.6}
                     aria-hidden="true"
                   />
-                  <span>戻る</span>
+                  <span>{messages.sidebar.back}</span>
                 </button>
                 <div className="sidebar-search">
                   <Search
@@ -239,31 +249,39 @@ export function App() {
                   <input
                     type="search"
                     className="sidebar-search-input"
-                    placeholder="検索"
-                    aria-label="設定を検索"
+                    placeholder={messages.sidebar.searchPlaceholder}
+                    aria-label={messages.sidebar.searchSettingsLabel}
                     value={settingsQuery}
                     onChange={(event) => setSettingsQuery(event.target.value)}
                   />
                 </div>
-                {SETTINGS_SECTIONS.filter((section) => {
+                {SETTINGS_SECTION_IDS.filter((sectionId) => {
                   const q = settingsQuery.trim().toLowerCase();
-                  return !q || section.label.toLowerCase().includes(q);
-                }).map((section) => (
+                  return (
+                    !q ||
+                    messages.settings.sections[sectionId].label
+                      .toLowerCase()
+                      .includes(q)
+                  );
+                }).map((sectionId) => (
                   <button
-                    key={section.id}
+                    key={sectionId}
                     type="button"
                     className={`sidebar-row ${
-                      settingsSection === section.id ? "sidebar-row-active" : ""
+                      settingsSection === sectionId ? "sidebar-row-active" : ""
                     }`}
-                    onClick={() => setSettingsSection(section.id)}
+                    onClick={() => setSettingsSection(sectionId)}
                   >
-                    <SettingsSectionIcon section={section.id} />
-                    <span>{section.label}</span>
+                    <SettingsSectionIcon section={sectionId} />
+                    <span>{messages.settings.sections[sectionId].label}</span>
                   </button>
                 ))}
               </nav>
             ) : (
-              <nav className="sidebar-nav" aria-label="サイドバー">
+              <nav
+                className="sidebar-nav"
+                aria-label={messages.sidebar.navLabel}
+              >
                 <button
                   type="button"
                   className="sidebar-row"
@@ -284,7 +302,7 @@ export function App() {
                     <path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v9.6a2.2 2.2 0 0 1-2.2 2.2H8.5L4 20Z" />
                     <path d="M12 8v6M9 11h6" />
                   </svg>
-                  <span>新しいタスク</span>
+                  <span>{messages.sidebar.newTask}</span>
                 </button>
                 <button
                   type="button"
@@ -306,7 +324,7 @@ export function App() {
                     <path d="M12 4l6.93 4v8L12 20l-6.93-4V8Z" />
                     <circle cx="12" cy="12" r="2.6" />
                   </svg>
-                  <span>設定</span>
+                  <span>{messages.sidebar.settings}</span>
                 </button>
                 <button
                   type="button"
@@ -328,7 +346,7 @@ export function App() {
                   >
                     <path d="M4 6.5a2 2 0 0 1 2-2h3.5l1.7 2.25H18a2 2 0 0 1 2 2v8.75a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
                   </svg>
-                  <span>プロジェクト</span>
+                  <span>{messages.sidebar.projects}</span>
                   <ChevronRight
                     className={`sidebar-row-chevron ${
                       isProjectsExpanded ? "sidebar-row-chevron-open" : ""
@@ -361,7 +379,7 @@ export function App() {
                     <rect x="5" y="16.4" width="3.2" height="3.2" rx="0.8" />
                     <path d="M12 18h7.5" />
                   </svg>
-                  <span>タスク</span>
+                  <span>{messages.sidebar.tasks}</span>
                   <ChevronRight
                     className={`sidebar-row-chevron ${
                       isTasksExpanded ? "sidebar-row-chevron-open" : ""
@@ -377,7 +395,10 @@ export function App() {
                       isTasksExpanded ? "sidebar-collapsible-open" : ""
                     }`}
                   >
-                    <ul className="sidebar-task-list" aria-label="タスク一覧">
+                    <ul
+                      className="sidebar-task-list"
+                      aria-label={messages.sidebar.taskListLabel}
+                    >
                       {tasks.map((task) => (
                         <li key={task.id}>
                           <button
@@ -426,8 +447,8 @@ export function App() {
               className="titlebar-icon-button"
               aria-label={
                 isRightSidebarOpen
-                  ? "右サイドバーを閉じる"
-                  : "右サイドバーを開く"
+                  ? messages.titlebar.closeRightSidebar
+                  : messages.titlebar.openRightSidebar
               }
               onClick={toggleRightSidebar}
             >
@@ -449,7 +470,7 @@ export function App() {
                       alt=""
                     />
                     <h1 className="workspace-greeting">
-                      今日はどこまで泳ごう？
+                      {messages.workspace.greeting}
                     </h1>
                   </div>
                 )}
@@ -460,7 +481,7 @@ export function App() {
                     ref={textareaRef}
                     className="composer-input"
                     rows={1}
-                    placeholder="Namazuにタスクを入力"
+                    placeholder={messages.workspace.composerPlaceholder}
                     value={draft}
                     onChange={handleDraftChange}
                     onKeyDown={handleComposerKeyDown}
@@ -469,7 +490,7 @@ export function App() {
                     <button
                       type="button"
                       className="composer-plus-button"
-                      aria-label="追加"
+                      aria-label={messages.workspace.composerAdd}
                     >
                       <svg
                         width="15"
@@ -490,7 +511,7 @@ export function App() {
                       className={`composer-send-button ${
                         draft.trim() ? "composer-send-button-active" : ""
                       }`}
-                      aria-label="送信"
+                      aria-label={messages.workspace.composerSend}
                       disabled={!draft.trim()}
                       onClick={handleSend}
                     >
@@ -538,7 +559,9 @@ export function App() {
       <div className="login-content">
         <img className="login-icon" src={logo} alt="xxxxx" />
         <h1 className="login-title">
-          <span className="brand-word">xxxxx</span>へようこそ
+          {messages.login.titlePrefix}
+          <span className="brand-word">xxxxx</span>
+          {messages.login.titleSuffix}
         </h1>
         <div className="login-actions">
           <button
@@ -546,10 +569,10 @@ export function App() {
             className="pill-button pill-button-primary"
             onClick={() => setView("workspace")}
           >
-            サインイン
+            {messages.login.signIn}
           </button>
           <button type="button" className="pill-button pill-button-secondary">
-            APIで続ける
+            {messages.login.continueWithApi}
           </button>
         </div>
       </div>
