@@ -1,9 +1,26 @@
 import { useRef, useState } from "react";
-import type { ChangeEvent, KeyboardEvent, PointerEvent } from "react";
-import { ChevronRight, PanelLeft, PanelRight, Search } from "lucide-react";
+import type { ChangeEvent, KeyboardEvent } from "react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  PanelLeft,
+  PanelRight,
+  Search,
+} from "lucide-react";
 import logo from "./assets/logo.png";
+import {
+  RightSidebar,
+  type RightSidebarTab,
+} from "./components/RightSidebar";
+import {
+  SettingsPage,
+  SettingsSectionIcon,
+} from "./components/SettingsPage";
+import { SETTINGS_SECTIONS, type SettingsSection } from "./data/settings";
+import { useHorizontalResize } from "./hooks/useHorizontalResize";
 
 type View = "login" | "workspace";
+type WorkspacePage = "home" | "settings";
 
 type TaskItem = {
   id: string;
@@ -13,23 +30,97 @@ type TaskItem = {
 
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
-const SIDEBAR_RESIZE_STEP = 10;
-const SIDEBAR_CLOSE_DRAG_THRESHOLD = 40;
+const DEFAULT_RIGHT_SIDEBAR_WIDTH = 580;
 
-function clampSidebarWidth(width: number) {
-  return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, width));
+function createTabId() {
+  return `tab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export function App() {
   const [view, setView] = useState<View>("login");
+  const [workspacePage, setWorkspacePage] = useState<WorkspacePage>("home");
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection>("general");
+  const [settingsQuery, setSettingsQuery] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(240);
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(false);
+  const [rightSidebarWidth, setRightSidebarWidth] = useState(
+    DEFAULT_RIGHT_SIDEBAR_WIDTH
+  );
+  const [rightTabs, setRightTabs] = useState<RightSidebarTab[]>([]);
+  const [activeRightTabId, setActiveRightTabId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [isProjectsExpanded, setIsProjectsExpanded] = useState(false);
   const [isTasksExpanded, setIsTasksExpanded] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const leftResizeHandleProps = useHorizontalResize({
+    side: "left",
+    width: sidebarWidth,
+    minWidth: MIN_SIDEBAR_WIDTH,
+    maxWidth: MAX_SIDEBAR_WIDTH,
+    ariaLabel: "サイドバーの幅を調整",
+    ariaControls: "sidebar",
+    onResize: setSidebarWidth,
+    onClose: () => setIsSidebarOpen(false),
+  });
+
+  const activeRightTab =
+    rightTabs.find((tab) => tab.id === activeRightTabId) ?? null;
+
+  const addNewTab = () => {
+    const id = createTabId();
+    setRightTabs((prev) => [...prev, { id, filePath: null }]);
+    setActiveRightTabId(id);
+  };
+
+  const openFile = (path: string) => {
+    if (activeRightTab) {
+      setRightTabs((prev) =>
+        prev.map((tab) =>
+          tab.id === activeRightTab.id ? { ...tab, filePath: path } : tab
+        )
+      );
+      return;
+    }
+    const id = createTabId();
+    setRightTabs((prev) => [...prev, { id, filePath: path }]);
+    setActiveRightTabId(id);
+  };
+
+  const toggleRightSidebar = () => {
+    if (isRightSidebarOpen) {
+      setIsRightSidebarOpen(false);
+      return;
+    }
+    if (rightTabs.length === 0) {
+      const id = createTabId();
+      setRightTabs([{ id, filePath: null }]);
+      setActiveRightTabId(id);
+    }
+    setIsRightSidebarOpen(true);
+  };
+
+  const closeTab = (tabId: string) => {
+    setRightTabs((prev) => {
+      const index = prev.findIndex((tab) => tab.id === tabId);
+      if (index === -1) return prev;
+      const next = prev.filter((tab) => tab.id !== tabId);
+      if (next.length === 0) {
+        setActiveRightTabId(null);
+        setIsRightSidebarOpen(false);
+        return [];
+      }
+      if (activeRightTabId === tabId) {
+        const nextActive = next[index] ?? next[index - 1] ?? next[0];
+        setActiveRightTabId(nextActive.id);
+      }
+      return next;
+    });
+  };
 
   const handleDraftChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     setDraft(event.target.value);
@@ -71,6 +162,7 @@ export function App() {
   };
 
   const handleNewTask = () => {
+    setWorkspacePage("home");
     setActiveTaskId(null);
     textareaRef.current?.focus();
   };
@@ -84,57 +176,6 @@ export function App() {
       event.preventDefault();
       handleSend();
     }
-  };
-
-  const handleSidebarResizeStart = (event: PointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.currentTarget.focus();
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handleSidebarResize = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    if (
-      event.clientX <=
-      MIN_SIDEBAR_WIDTH - SIDEBAR_CLOSE_DRAG_THRESHOLD
-    ) {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-      setIsSidebarOpen(false);
-      return;
-    }
-    setSidebarWidth(clampSidebarWidth(event.clientX));
-  };
-
-  const handleSidebarResizeEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
-
-  const handleSidebarResizeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    let nextWidth: number;
-
-    switch (event.key) {
-      case "ArrowLeft":
-        nextWidth = sidebarWidth - SIDEBAR_RESIZE_STEP;
-        break;
-      case "ArrowRight":
-        nextWidth = sidebarWidth + SIDEBAR_RESIZE_STEP;
-        break;
-      case "Home":
-        nextWidth = MIN_SIDEBAR_WIDTH;
-        break;
-      case "End":
-        nextWidth = MAX_SIDEBAR_WIDTH;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    setSidebarWidth(clampSidebarWidth(nextWidth));
   };
 
   if (view === "workspace") {
@@ -159,7 +200,9 @@ export function App() {
           <button
             type="button"
             className="titlebar-icon-button"
-            aria-label={isSidebarOpen ? "サイドバーを閉じる" : "サイドバーを開く"}
+            aria-label={
+              isSidebarOpen ? "サイドバーを閉じる" : "サイドバーを開く"
+            }
             onClick={() => setIsSidebarOpen((open) => !open)}
           >
             <PanelLeft size={16} strokeWidth={1.75} />
@@ -171,240 +214,320 @@ export function App() {
             className="sidebar"
             style={{ width: sidebarWidth }}
           >
-            <nav className="sidebar-nav" aria-label="サイドバー">
-              <button
-                type="button"
-                className="sidebar-row"
-                onClick={handleNewTask}
-              >
-                <svg
-                  className="sidebar-row-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+            {workspacePage === "settings" ? (
+              <nav className="sidebar-nav" aria-label="設定メニュー">
+                <button
+                  type="button"
+                  className="sidebar-row"
+                  onClick={() => setWorkspacePage("home")}
                 >
-                  <path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v9.6a2.2 2.2 0 0 1-2.2 2.2H8.5L4 20Z" />
-                  <path d="M12 8v6M9 11h6" />
-                </svg>
-                <span>新しいタスク</span>
-              </button>
-              <button type="button" className="sidebar-row">
-                <svg
-                  className="sidebar-row-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 4l6.93 4v8L12 20l-6.93-4V8Z" />
-                  <circle cx="12" cy="12" r="2.6" />
-                </svg>
-                <span>設定</span>
-              </button>
-              <button
-                type="button"
-                className="sidebar-row sidebar-row-static"
-                aria-expanded={isProjectsExpanded}
-                onClick={() => setIsProjectsExpanded((expanded) => !expanded)}
-              >
-                <svg
-                  className="sidebar-row-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 6.5a2 2 0 0 1 2-2h3.5l1.7 2.25H18a2 2 0 0 1 2 2v8.75a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
-                </svg>
-                <span>プロジェクト</span>
-                <ChevronRight
-                  className={`sidebar-row-chevron ${
-                    isProjectsExpanded ? "sidebar-row-chevron-open" : ""
-                  }`}
-                  size={14}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-              </button>
-              <button
-                type="button"
-                className="sidebar-row sidebar-row-static"
-                aria-expanded={isTasksExpanded}
-                onClick={() => setIsTasksExpanded((expanded) => !expanded)}
-              >
-                <svg
-                  className="sidebar-row-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4.5 6.8l1.6 1.6 3-3.2M12 6.8h7.5" />
-                  <path d="M4.5 12.3l1.6 1.6 3-3.2M12 12.3h7.5" />
-                  <rect x="5" y="16.4" width="3.2" height="3.2" rx="0.8" />
-                  <path d="M12 18h7.5" />
-                </svg>
-                <span>タスク</span>
-                <ChevronRight
-                  className={`sidebar-row-chevron ${
-                    isTasksExpanded ? "sidebar-row-chevron-open" : ""
-                  }`}
-                  size={14}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-              </button>
-              {tasks.length > 0 && (
-                <div
-                  className={`sidebar-collapsible ${
-                    isTasksExpanded ? "sidebar-collapsible-open" : ""
-                  }`}
-                >
-                  <ul className="sidebar-task-list" aria-label="タスク一覧">
-                    {tasks.map((task) => (
-                      <li key={task.id}>
-                        <button
-                          type="button"
-                          className={`sidebar-task-item ${
-                            activeTaskId === task.id
-                              ? "sidebar-task-item-active"
-                              : ""
-                          }`}
-                          title={task.lastMessage || task.title || "Demo"}
-                          onClick={() => setActiveTaskId(task.id)}
-                        >
-                          <span
-                            className="sidebar-task-chip"
-                            aria-hidden="true"
-                          >
-                            {(task.title || "Demo").trim().charAt(0).toUpperCase() ||
-                              "P"}
-                          </span>
-                          <span className="sidebar-task-title">
-                            {task.title || "Demo"}
-                          </span>
-                          <span className="sidebar-task-preview">
-                            {task.lastMessage}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <ArrowLeft
+                    className="sidebar-row-icon"
+                    size={18}
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                  <span>戻る</span>
+                </button>
+                <div className="sidebar-search">
+                  <Search
+                    className="sidebar-search-icon"
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    className="sidebar-search-input"
+                    placeholder="検索"
+                    aria-label="設定を検索"
+                    value={settingsQuery}
+                    onChange={(event) => setSettingsQuery(event.target.value)}
+                  />
                 </div>
-              )}
-            </nav>
+                {SETTINGS_SECTIONS.filter((section) => {
+                  const q = settingsQuery.trim().toLowerCase();
+                  return !q || section.label.toLowerCase().includes(q);
+                }).map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className={`sidebar-row ${
+                      settingsSection === section.id ? "sidebar-row-active" : ""
+                    }`}
+                    onClick={() => setSettingsSection(section.id)}
+                  >
+                    <SettingsSectionIcon section={section.id} />
+                    <span>{section.label}</span>
+                  </button>
+                ))}
+              </nav>
+            ) : (
+              <nav className="sidebar-nav" aria-label="サイドバー">
+                <button
+                  type="button"
+                  className="sidebar-row"
+                  onClick={handleNewTask}
+                >
+                  <svg
+                    className="sidebar-row-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v9.6a2.2 2.2 0 0 1-2.2 2.2H8.5L4 20Z" />
+                    <path d="M12 8v6M9 11h6" />
+                  </svg>
+                  <span>新しいタスク</span>
+                </button>
+                <button
+                  type="button"
+                  className="sidebar-row"
+                  onClick={() => setWorkspacePage("settings")}
+                >
+                  <svg
+                    className="sidebar-row-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 4l6.93 4v8L12 20l-6.93-4V8Z" />
+                    <circle cx="12" cy="12" r="2.6" />
+                  </svg>
+                  <span>設定</span>
+                </button>
+                <button
+                  type="button"
+                  className="sidebar-row sidebar-row-static"
+                  aria-expanded={isProjectsExpanded}
+                  onClick={() => setIsProjectsExpanded((expanded) => !expanded)}
+                >
+                  <svg
+                    className="sidebar-row-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6.5a2 2 0 0 1 2-2h3.5l1.7 2.25H18a2 2 0 0 1 2 2v8.75a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
+                  </svg>
+                  <span>プロジェクト</span>
+                  <ChevronRight
+                    className={`sidebar-row-chevron ${
+                      isProjectsExpanded ? "sidebar-row-chevron-open" : ""
+                    }`}
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="sidebar-row sidebar-row-static"
+                  aria-expanded={isTasksExpanded}
+                  onClick={() => setIsTasksExpanded((expanded) => !expanded)}
+                >
+                  <svg
+                    className="sidebar-row-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4.5 6.8l1.6 1.6 3-3.2M12 6.8h7.5" />
+                    <path d="M4.5 12.3l1.6 1.6 3-3.2M12 12.3h7.5" />
+                    <rect x="5" y="16.4" width="3.2" height="3.2" rx="0.8" />
+                    <path d="M12 18h7.5" />
+                  </svg>
+                  <span>タスク</span>
+                  <ChevronRight
+                    className={`sidebar-row-chevron ${
+                      isTasksExpanded ? "sidebar-row-chevron-open" : ""
+                    }`}
+                    size={14}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </button>
+                {tasks.length > 0 && (
+                  <div
+                    className={`sidebar-collapsible ${
+                      isTasksExpanded ? "sidebar-collapsible-open" : ""
+                    }`}
+                  >
+                    <ul className="sidebar-task-list" aria-label="タスク一覧">
+                      {tasks.map((task) => (
+                        <li key={task.id}>
+                          <button
+                            type="button"
+                            className={`sidebar-task-item ${
+                              activeTaskId === task.id
+                                ? "sidebar-task-item-active"
+                                : ""
+                            }`}
+                            title={task.lastMessage || task.title || "Demo"}
+                            onClick={() => setActiveTaskId(task.id)}
+                          >
+                            <span
+                              className="sidebar-task-chip"
+                              aria-hidden="true"
+                            >
+                              {(task.title || "Demo")
+                                .trim()
+                                .charAt(0)
+                                .toUpperCase() || "P"}
+                            </span>
+                            <span className="sidebar-task-title">
+                              {task.title || "Demo"}
+                            </span>
+                            <span className="sidebar-task-preview">
+                              {task.lastMessage}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </nav>
+            )}
             <div
-              className="sidebar-resize-handle"
-              role="separator"
-              aria-label="サイドバーの幅を調整"
-              aria-controls="sidebar"
-              aria-orientation="vertical"
-              aria-valuemin={MIN_SIDEBAR_WIDTH}
-              aria-valuemax={MAX_SIDEBAR_WIDTH}
-              aria-valuenow={sidebarWidth}
-              tabIndex={0}
-              onPointerDown={handleSidebarResizeStart}
-              onPointerMove={handleSidebarResize}
-              onPointerUp={handleSidebarResizeEnd}
-              onPointerCancel={handleSidebarResizeEnd}
-              onKeyDown={handleSidebarResizeKeyDown}
+              className="resize-handle sidebar-resize-handle"
+              {...leftResizeHandleProps}
             />
           </aside>
         )}
-        <main className="workspace-main">
-          <div className="workspace-main-controls">
+        {workspacePage !== "settings" && (
+          <div className="window-right-controls">
             <button
               type="button"
               className="titlebar-icon-button"
               aria-label={
-                isSidebarOpen ? "サイドバーを閉じる" : "サイドバーを開く"
+                isRightSidebarOpen
+                  ? "右サイドバーを閉じる"
+                  : "右サイドバーを開く"
               }
-              onClick={() => setIsSidebarOpen((open) => !open)}
+              onClick={toggleRightSidebar}
             >
               <PanelRight size={16} strokeWidth={1.75} />
             </button>
           </div>
-          <div className="workspace-content" />
-          <div className="composer-region">
-            <div className="composer-box">
-              <textarea
-                ref={textareaRef}
-                className="composer-input"
-                rows={1}
-                placeholder="Namazuにタスクを入力"
-                value={draft}
-                onChange={handleDraftChange}
-                onKeyDown={handleComposerKeyDown}
-              />
-              <div className="composer-toolbar">
-                <button
-                  type="button"
-                  className="composer-plus-button"
-                  aria-label="追加"
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className={`composer-send-button ${
-                    draft.trim() ? "composer-send-button-active" : ""
-                  }`}
-                  aria-label="送信"
-                  disabled={!draft.trim()}
-                  onClick={handleSend}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 19V5" />
-                    <path d="M6 11l6-6 6 6" />
-                  </svg>
-                </button>
+        )}
+        <main className="workspace-main">
+          {workspacePage === "settings" ? (
+            <SettingsPage section={settingsSection} />
+          ) : (
+            <>
+              <div className="workspace-content">
+                {!activeTaskId && (
+                  <div className="workspace-empty-state">
+                    <img
+                      className="workspace-greeting-logo"
+                      src={logo}
+                      alt=""
+                    />
+                    <h1 className="workspace-greeting">
+                      今日はどこまで泳ごう？
+                    </h1>
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+              <div className="composer-region">
+                <div className="composer-box">
+                  <textarea
+                    ref={textareaRef}
+                    className="composer-input"
+                    rows={1}
+                    placeholder="Namazuにタスクを入力"
+                    value={draft}
+                    onChange={handleDraftChange}
+                    onKeyDown={handleComposerKeyDown}
+                  />
+                  <div className="composer-toolbar">
+                    <button
+                      type="button"
+                      className="composer-plus-button"
+                      aria-label="追加"
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className={`composer-send-button ${
+                        draft.trim() ? "composer-send-button-active" : ""
+                      }`}
+                      aria-label="送信"
+                      disabled={!draft.trim()}
+                      onClick={handleSend}
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 19V5" />
+                        <path d="M6 11l6-6 6 6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </main>
+        {workspacePage !== "settings" && isRightSidebarOpen && (
+          <RightSidebar
+            width={rightSidebarWidth}
+            tabs={rightTabs}
+            activeTabId={activeRightTabId}
+            onWidthChange={setRightSidebarWidth}
+            onCloseSidebar={() => setIsRightSidebarOpen(false)}
+            onSelectTab={setActiveRightTabId}
+            onAddTab={addNewTab}
+            onCloseTab={closeTab}
+            onOpenFile={openFile}
+          />
+        )}
       </div>
     );
   }
