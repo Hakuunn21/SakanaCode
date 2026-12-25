@@ -3,6 +3,7 @@ import {
   SETTINGS_SECTIONS,
   type SettingsSection,
 } from "../data/settings";
+import { FadeScrollArea } from "./FadeScrollArea";
 
 export function SettingsSectionIcon({ section }: { section: SettingsSection }) {
   switch (section) {
@@ -143,7 +144,10 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
   const activeSection = SETTINGS_SECTIONS.find((item) => item.id === section);
 
   return (
-    <div className="workspace-content settings-content">
+    <FadeScrollArea
+      className="settings-scroll"
+      contentClassName="settings-content"
+    >
       <div className="settings-container">
         <header className="settings-header">
           <h1 className="settings-heading">{activeSection?.label}</h1>
@@ -176,6 +180,6 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
           </div>
         )}
       </div>
-    </div>
+    </FadeScrollArea>
   );
 }

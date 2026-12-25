@@ -938,6 +938,13 @@ body,
   user-select: none;
 }
 
+.settings-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .settings-content {
   padding: 46px 40px 40px;
 }
