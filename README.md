@@ -8,12 +8,17 @@
 > 🚧 **Work in progress:** the desktop app is still under development. Many
 > features are incomplete, and its name and logo are placeholders.
 >
+> 🐟 **To anyone at Sakana AI reading this:** if you like what you see, please
+> hire me!
+>
 > これはSakana Codeをベースにした非公式の派生プロジェクトです。Sakana AI株式会社とは
 > 提携しておらず、承認や後援も受けていません。追加した `desktop/` も同じ
 > Apache License 2.0で公開しています。
 >
 > 🚧 **開発途中です：** デスクトップアプリはまだ作っている途中で、未完成の機能が
 > 多くあります。名称とロゴも仮のものです。
+>
+> 🐟 **Sakana AIの方へ：** もしご覧になっていて、よかったら雇ってください！
 
 # Sakana Code
 
