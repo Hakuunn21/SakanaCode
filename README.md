@@ -20,8 +20,8 @@
 >
 > 🐟 **Sakana AIの皆さまへ：** このデザインを気に入っていただけたら、ぜひ雇ってください！
 >
-> 👕 Sakana AIのパーカーを持っていることを自慢したいので載せます。（私物です。公式とは関係ありません）
-> / I own a Sakana AI hoodie and just wanted to show it off. (My own; no official affiliation.)
+> 👕 Sakana AIの公式グッズのパーカーを持っていることを自慢したいので載せます。（パーカーは公式、このフォークは非公式です）
+> / I own an official Sakana AI hoodie and just wanted to show it off. (The hoodie is official; this fork is not.)
 >
 > <img src="desktop/screenshots/hoodie.jpg" alt="私物のSakana AIパーカーの刺繍 / Embroidery on my own Sakana AI hoodie" width="240" />
 
