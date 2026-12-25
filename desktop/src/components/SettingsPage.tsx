@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, Monitor, Moon, Sun } from "lucide-react";
 import type { SettingsSection } from "../data/settings";
 import { useI18n, type Locale } from "../i18n";
+import { useTheme } from "../theme";
 import { FadeScrollArea } from "./FadeScrollArea";
 
 export function SettingsSectionIcon({ section }: { section: SettingsSection }) {
@@ -195,11 +196,11 @@ function SettingsSelect({
 
 export function SettingsPage({ section }: { section: SettingsSection }) {
   const { locale, setLocale, messages } = useI18n();
+  const { theme, setTheme } = useTheme();
   const s = messages.settings;
   const activeSection = s.sections[section];
 
   // 一般
-  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
   const [defaultEngine, setDefaultEngine] = useState("sakana-std");
   const [enterBehavior, setEnterBehavior] = useState<"send" | "newline">(
     "send"
